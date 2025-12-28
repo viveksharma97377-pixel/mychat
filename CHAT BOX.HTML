@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simple Chat Box</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #ece5dd;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+}
+
+.chat-container {
+  width: 350px;
+  height: 500px;
+  background: #ffffff;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.chat-header {
+  background: #075e54;
+  color: #ffffff;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: bold;
+}
+
+#lastSeen {
+  font-size: 12px;
+  opacity: 0.8;
+  margin-top: 4px;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.status-dot.online {
+  background: #25d366;
+}
+
+.status-dot.offline {
+  background: #999999;
+}
+
+.chat-messages {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+  background: #e5ddd5;
+}
+
+.message {
+  margin-bottom: 10px;
+  max-width: 70%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.sent {
+  background: #dcf8c6;
+  margin-left: auto;
+  position: relative;
+  padding-right: 28px;
+}
+
+.tick {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-size: 11px;
+  color: #555555;
+}
+
+#typingIndicator {
+  font-size: 12px;
+  padding: 5px 10px;
+  color: #555555;
+  display: none;
+}
+
+.chat-input {
+  display: flex;
+  border-top: 1px solid #dddddd;
+}
+
+.chat-input input {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  outline: none;
+}
+
+.chat-input button {
+  background: #075e54;
+  color: #ffffff;
+  border: none;
+  padding: 10px 15px;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="chat-container">
+  <div class="chat-header">
+    <div class="header-row">
+      <span id="statusDot" class="status-dot online"></span>
+      <span>Chat Box</span>
+    </div>
+    <div id="lastSeen">Online</div>
+  </div>
+
+  <div class="chat-messages" id="chatMessages"></div>
+  <div id="typingIndicator">User is typing...</div>
+
+  <div class="chat-input">
+    <input type="text" id="messageInput" placeholder="Type a message..." />
+    <button id="sendBtn">Send</button>
+  </div>
+</div>
+
+<script>
+// Elements
+const input = document.getElementById("messageInput");
+const chat = document.getElementById("chatMessages");
+const lastSeenEl = document.getElementById("lastSeen");
+const statusDot = document.getElementById("statusDot");
+const typingIndicator = document.getElementById("typingIndicator");
+const sendBtn = document.getElementById("sendBtn");
+
+let lastActiveTime = new Date();
+let typingTimeout = null;
+let lastSeenInterval = null;
+
+function sendMessage() {
+  const message = input.value.trim();
+  if (!message) return;
+
+  const msg = document.createElement("div");
+  msg.className = "message sent";
+  msg.textContent = message;
+
+  const tick = document.createElement("span");
+  tick.className = "tick";
+  tick.textContent = "✓";
+  msg.appendChild(tick);
+
+  chat.appendChild(msg);
+  chat.scrollTop = chat.scrollHeight;
+
+  setTimeout(() => {
+    tick.textContent = "✓✓";
+  }, 2000);
+
+  input.value = "";
+  setOnline();
+}
+
+function setOnline() {
+  lastActiveTime = new Date();
+  lastSeenEl.textContent = "Online";
+  statusDot.className = "status-dot online";
+}
+
+function updateLastSeen() {
+  const now = new Date();
+  const diff = Math.floor((now - lastActiveTime) / 1000);
+
+  let text = "just now";
+  if (diff >= 60 && diff < 3600) {
+    text = Math.floor(diff / 60) + " minutes ago";
+  } else if (diff >= 3600) {
+    text = Math.floor(diff / 3600) + " hours ago";
+  }
+
+  lastSeenEl.textContent = "Last seen: " + text;
+  statusDot.className = "status-dot offline";
+}
+
+// Events
+sendBtn.addEventListener("click", sendMessage);
+
+input.addEventListener("keypress", function (e) {
+  if (e.key === "Enter") sendMessage();
+});
+
+input.addEventListener("input", function () {
+  typingIndicator.style.display = "block";
+  setOnline();
+
+  clearTimeout(typingTimeout);
+  typingTimeout = setTimeout(() => {
+    typingIndicator.style.display = "none";
+  }, 1000);
+});
+
+window.addEventListener("blur", function () {
+  if (lastSeenInterval) return;
+  lastSeenInterval = setInterval(updateLastSeen, 60000);
+});
+
+window.addEventListener("focus", function () {
+  clearInterval(lastSeenInterval);
+  lastSeenInterval = null;
+  setOnline();
+});
+</script>
+
+</body>
+</html>
